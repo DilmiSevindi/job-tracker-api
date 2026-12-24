@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobPulse Tracker</title>
+  <!-- Browser Tab Favicon matching Dark Violet & Neon Pink palette -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='64' y2='64' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%23EC4899'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230D0818'/%3E%3Crect x='14' y='24' width='36' height='24' rx='6' fill='%23A855F7' fill-opacity='0.22' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M24 24V19a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5' stroke='url(%23g)' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M22 41l9-9 5 4 10-13' stroke='%23EC4899' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M39 23h7v7' stroke='%23EC4899' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <!-- Modern Font Pairing: Space Grotesk (headings/logo) + Plus Jakarta Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Dark Violet & Neon Pink Theme (Matches Developer Brand) */
+    :root,
+    [data-theme="dark"] {
+      --bg: #0D0818;
+      --card: rgba(24, 15, 42, 0.88);
+      --surface: rgba(13, 8, 24, 0.82);
+      --border: rgba(168, 85, 247, 0.3);
+      --text: #F8FAFC;
+      --text-body: #E9D5FF;
+      --muted: #C4B5FD;
+      --primary: #EC4899;
+      --primary-alt: #A855F7;
+      --danger: #F87171;
+      --blob-1: rgba(236, 72, 153, 0.28);
+      --blob-2: rgba(168, 85, 247, 0.36);
+      --shadow: 0 22px 55px rgba(0, 0, 0, 0.6);
+    }
+
+    [data-theme="light"] {
+      --bg: #FAF5FF;
+      --card: rgba(255, 255, 255, 0.94);
+      --surface: #F3E8FF;
+      --border: rgba(168, 85, 247, 0.28);
+      --text: #1E1033;
+      --text-body: #3B2063;
+      --muted: #6D28D9;
+      --primary: #DB2777;
+      --primary-alt: #9333EA;
+      --danger: #DC2626;
+      --blob-1: rgba(236, 72, 153, 0.16);
+      --blob-2: rgba(168, 85, 247, 0.18);
+      --shadow: 0 18px 40px rgba(88, 28, 135, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    h1, h2, h3, .logo-text, .badge, .tab-btn {
+      font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Animated background glow */
+    .bg-glow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .blob {
+      position: absolute; border-radius: 50%; filter: blur(95px);
+      animation: floatBg 10s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 420px; height: 420px; background: var(--blob-1); top: -90px; left: -60px; }
+    .blob-2 { width: 450px; height: 450px; background: var(--blob-2); bottom: -110px; right: -80px; animation-delay: 2s; }
+
+    @keyframes floatBg {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, 24px) scale(1.08); }
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden { display: none !important; }
+
+    /* ---------- SINGLE REUSABLE ANIMATED LOGO ---------- */
+    .logo-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .logo-svg {
+      width: 40px;
+      height: 40px;
+      animation: floatLogo 4s ease-in-out infinite;
+      filter: drop-shadow(0 0 8px rgba(236, 72, 153, 0.45));
+    }
+    .logo-svg.lg { width: 54px; height: 54px; }
+    .logo-pulse-ring { animation: pulseRing 2.5s infinite ease-out; transform-origin: center; }
+    .logo-orbit { animation: rotateOrbit 12s linear infinite; transform-origin: center; }
+    .logo-arrow { animation: arrowSurge 3s infinite ease-in-out; transform-origin: 22px 30px; }
+    .logo-text {
+      font-weight: 700;
+      font-size: 1.3rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .logo-text.lg { font-size: 1.6rem; }
+    .logo-text span { color: #EC4899; }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      50% { transform: scale(1.15); opacity: 0.3; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    @keyframes rotateOrbit { 100% { transform: rotate(360deg); } }
+    @keyframes arrowSurge {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(1.5px, -2px); }
+    }
+
+    /* ---------- LAYOUT & NAVBAR ---------- */
+    .container { max-width: 1000px; margin: 0 auto; padding: 1.25rem 1rem 3rem; animation: fadeSlide 0.35s ease; }
+
+    nav {
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 0.8rem 1.25rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+      box-shadow: var(--shadow); backdrop-filter: blur(16px);
+    }
+    .nav-right { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+    .user-pill {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: var(--surface); padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+      border-radius: 999px; border: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; color: var(--text);
+    }
+    .avatar-sm { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 2px solid #EC4899; }
+
+    /* ---------- GUEST BANNER ---------- */
+    .guest-banner {
+      background: linear-gradient(125deg, #180F2A, #7C3AED 50%, #EC4899);
+      color: #fff; border-radius: 16px; padding: 1rem 1.35rem; margin-bottom: 1.25rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+    .guest-banner p { font-size: 0.9rem; opacity: 0.92; margin-top: 0.15rem; }
+
+    /* ---------- CARDS & FORMS ---------- */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow); backdrop-filter: blur(16px);
+    }
+    .card h2 { font-size: 1.2rem; color: var(--text); margin-bottom: 1rem; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
+    .form-grid textarea { grid-column: 1 / -1; min-height: 60px; resize: vertical; }
+
+    input, select, textarea {
+      width: 100%; padding: 0.72rem 0.95rem; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-body); font-size: 0.93rem; outline: none; margin-bottom: 0.8rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #EC4899;
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.22);
+    }
+
+    /* ---------- BUTTONS ---------- */
+    .btn-primary {
+      padding: 0.65rem 1.4rem; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #EC4899, #A855F7);
+      color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); opacity: 0.95; }
+
+    .btn-outline {
+      padding: 0.48rem 0.95rem; border-radius: 999px; border: 1px solid var(--border);
+      background: transparent; color: var(--text); font-weight: 600; font-size: 0.85rem;
+      cursor: pointer; transition: 0.2s;
+    }
+    .btn-outline:hover { background: var(--surface); border-color: #EC4899; }
+    .btn-danger { border-color: var(--danger); color: var(--danger); }
+    .btn-white {
+      padding: 0.5rem 1.15rem; border-radius: 999px; border: none;
+      background: #fff; color: #1E1033; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    }
+
+    /* ---------- APPLICATION ITEMS ---------- */
+    .app-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 1rem 1.15rem; display: flex; justify-content: space-between; align-items: center;
+      gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem;
+    }
+    .app-item strong { color: var(--text); font-family: "Space Grotesk", sans-serif; font-size: 1rem; }
+    .app-meta { color: var(--muted); font-size: 0.84rem; margin-top: 0.2rem; }
+    .badge { padding: 0.25rem 0.72rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; text-transform: capitalize; }
+    .status-applied { background: rgba(168, 85, 247, 0.22); color: #D8B4FE; }
+    .status-interviewing { background: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+    .status-offer { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+    .status-rejected { background: rgba(236, 72, 153, 0.22); color: #F9A8D4; }
+    [data-theme="light"] .status-applied { color: #6D28D9; background: rgba(168, 85, 247, 0.14); }
+    [data-theme="light"] .status-interviewing { color: #B45309; background: rgba(245, 158, 11, 0.15); }
+    [data-theme="light"] .status-offer { color: #047857; background: rgba(16, 185, 129, 0.15); }
+    [data-theme="light"] .status-rejected { color: #BE185D; background: rgba(236, 72, 153, 0.14); }
+
+    /* ---------- PROFILE ---------- */
+    .profile-header { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .avatar-lg { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 3px solid #EC4899; }
+
+    /* ---------- AUTH MODAL ---------- */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(13, 8, 24, 0.8); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 1.25rem; z-index: 100;
+    }
+    .auth-card {
+      width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+      overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.55); animation: fadeSlide 0.3s ease;
+      position: relative; backdrop-filter: blur(18px);
+    }
+    .modal-close {
+      position: absolute; top: 14px; right: 16px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-weight: 700; cursor: pointer; z-index: 2;
+    }
+    .auth-visual {
+      background: linear-gradient(145deg, rgba(13,8,24,0.82), rgba(124,58,237,0.72) 55%, rgba(236,72,153,0.72)),
+                  url("https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80") center/cover;
+      padding: 2.25rem; color: #fff; display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .auth-visual h2 { font-size: 1.7rem; margin-bottom: 0.5rem; }
+    .auth-form-side { padding: 2.25rem; display: flex; flex-direction: column; justify-content: center; }
+    .auth-logo-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 1.25rem; text-align: center; }
+    .tab-row { display: flex; gap: 0.4rem; background: var(--surface); padding: 0.3rem; border-radius: 999px; margin-bottom: 1.25rem; border: 1px solid var(--border); }
+    .tab-btn {
+      flex: 1; padding: 0.55rem; border: none; border-radius: 999px; background: transparent;
+      color: var(--muted); font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #EC4899, #A855F7);
+      color: #fff;
+    }
+    .msg { font-size: 0.85rem; margin-bottom: 0.7rem; min-height: 1.15rem; color: var(--danger); }
+    .msg.ok { color: #10B981; }
+
+    @media (max-width: 720px) {
+      .auth-card { grid-template-columns: 1fr; }
+      .auth-visual { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <!-- MAIN APP (ALWAYS VISIBLE FIRST, EVEN WITHOUT LOGIN) -->
+  <div class="container">
+    <nav>
+      <div class="logo-container" data-logo="sm" onclick="showSection('dashboard')"></div>
+
+      <div class="nav-right">
+        <button id="theme-toggle" class="btn-outline" onclick="toggleTheme()" title="Switch Light / Dark Theme">☀️ Light</button>
+
+        <!-- Shown when LOGGED OUT -->
+        <div id="nav-guest" style="display:flex; gap:0.5rem;">
+          <button class="btn-outline" onclick="openAuth('login')">Sign In</button>
+          <button class="btn-primary" style="padding:0.48rem 1rem;" onclick="openAuth('signup')">Sign Up</button>
+        </div>
+
+        <!-- Shown when LOGGED IN -->
+        <div id="nav-user" class="hidden" style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+          <div class="user-pill">
+            <img id="nav-avatar" class="avatar-sm" src="" alt="Avatar" />
+            <span id="nav-name">User</span>
+          </div>
+          <button class="btn-outline" onclick="showSection('dashboard')">Dashboard</button>
+          <button class="btn-outline" onclick="showSection('profile')">Profile</button>
+          <button class="btn-outline btn-danger" onclick="logout()">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- GUEST NOTICE BANNER -->
+    <div id="guest-banner" class="guest-banner">
+      <div>
+        <strong>Browsing as Guest</strong>
+        <p>You can explore the dashboard freely. Sign in or create an account to save your own job applications.</p>
+      </div>
+      <button class="btn-white" onclick="openAuth('signup')">Create Free Account →</button>
+    </div>
+
+    <!-- DASHBOARD SECTION -->
+    <div id="dashboard-section">
+      <section class="card">
+        <h2>Add New Application</h2>
+        <form id="add-form">
+          <div class="form-grid">
+            <input type="text" id="company" placeholder="Company (e.g. Dialog Axiata)" required />
+            <input type="text" id="role" placeholder="Role (e.g. Software Intern)" required />
+            <select id="status">
+              <option value="applied">Applied</option>
+              <option value="interviewing">Interviewing</option>
+              <option value="offer">Offer</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <input type="url" id="job_url" placeholder="Job URL (optional)" />
+            <textarea id="notes" placeholder="Notes (optional)"></textarea>
+          </div>
+          <button type="submit" class="btn-primary">+ Save Application</button>
+          <span id="guest-save-hint" class="app-meta" style="margin-left:0.75rem;">🔒 Sign in required to save data</span>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Your Applications</h2>
+        <div class="form-grid" style="margin-bottom:0.5rem;">
+          <input type="text" id="search-company" placeholder="Search by company..." />
+          <select id="filter-status">
+            <option value="">All Statuses</option>
+            <option value="applied">Applied</option>
+            <option value="interviewing">Interviewing</option>
+            <option value="offer">Offer</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <div id="applications-list"></div>
+      </section>
+    </div>
+
+    <!-- PROFILE SECTION (LOGIN REQUIRED) -->
+    <div id="profile-section" class="hidden">
+      <section class="card">
+        <h2>Your Profile</h2>
+        <div class="profile-header">
+          <img id="profile-avatar" class="avatar-lg" src="" alt="Profile" />
+          <div>
+            <label style="display:inline-block; cursor:pointer;" class="btn-outline">
+              Change Profile Picture
+              <input type="file" id="avatar-input" accept="image/*" class="hidden" />
+            </label>
+            <p class="app-meta" id="avatar-msg" style="margin-top:0.5rem;">JPG, PNG, or WebP supported</p>
+          </div>
+        </div>
+
+        <form id="profile-form">
+          <input type="text" id="prof-name" placeholder="Full name" required />
+          <input type="text" id="prof-role" placeholder="Target role (e.g. Software Engineering Intern)" />
+          <textarea id="prof-bio" placeholder="Short bio..." style="min-height:80px;"></textarea>
+          <div id="profile-msg" class="msg ok"></div>
+          <button type="submit" class="btn-primary">Save Profile Changes</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="auth-card">
+      <button class="modal-close" onclick="closeAuth()">✕</button>
+      <div class="auth-visual">
+        <h2>Track Every Career Move</h2>
+        <p>Sign in to save, edit, and organize your private job applications in one place.</p>
+      </div>
+      <div class="auth-form-side">
+        <div class="auth-logo-wrap">
+          <div class="logo-container" data-logo="lg"></div>
+          <p class="app-meta" id="auth-subtitle" style="margin-top:0.35rem;">Sign in to save your job applications</p>
+        </div>
+
+        <div class="tab-row">
+          <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+          <button id="tab-signup" class="tab-btn" onclick="switchAuthTab('signup')">Sign Up</button>
+        </div>
+
+        <form id="login-form">
+          <input type="email" id="login-email" placeholder="Email address" required />
+          <input type="password" id="login-password" placeholder="Password" required />
+          <div id="login-msg" class="msg"></div>
+          <button type="submit" class="btn-primary" style="width:100%;">Sign In</button>
+        </form>
+
+        <form id="signup-form" class="hidden">
+          <input type="text" id="signup-name" placeholder="Full name" required />
+          <input type="email" id="signup-email" placeholder="Email address" required />
+          <input type="password" id="signup-password" placeholder="Create password" minlength="6" required />
+          <div id="signup-msg" class="msg"></div>
+          <button type="submit" class="btn-primary" style="width:100%;">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- SINGLE REUSABLE LOGO RENDERER (SAME LOGO EVERYWHERE) ----------
+    function renderLogoMarkup(size) {
+      const isLg = size === "lg";
+      return `
+        <svg class="logo-svg ${isLg ? "lg" : ""}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="jp-grad-${size}" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#EC4899" />
+              <stop offset="100%" stop-color="#A855F7" />
+            </linearGradient>
+          </defs>
+          <circle class="logo-pulse-ring" cx="32" cy="32" r="24" stroke="url(#jp-grad-${size})" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.8"/>
+          <g class="logo-orbit">
+            <circle cx="32" cy="6" r="2.8" fill="#EC4899"/>
+            <circle cx="32" cy="58" r="2.2" fill="#A855F7"/>
+          </g>
+          <rect x="14" y="24" width="36" height="24" rx="6" fill="#A855F7" fill-opacity="0.18" stroke="url(#jp-grad-${size})" stroke-width="2.6"/>
+          <path d="M24 24V19C24 17.3431 25.3431 16 27 16H37C38.6569 16 40 17.3431 40 19V24" stroke="url(#jp-grad-${size})" stroke-width="2.6" stroke-linecap="round"/>
+          <g class="logo-arrow">
+            <path d="M22 41L31 32L36 36L46 23" stroke="#EC4899" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M39 23H46V30" stroke="#EC4899" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+        <div class="logo-text ${isLg ? "lg" : ""}">Job<span>Pulse</span></div>
+      `;
+    }
+    document.querySelectorAll("[data-logo]").forEach((el) => {
+      el.innerHTML = renderLogoMarkup(el.getAttribute("data-logo"));
+    });
+
+    // ---------- THEME TOGGLE (LIGHT / DARK) ----------
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("theme", theme);
+      document.getElementById("theme-toggle").textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem("theme") || "dark");
+
+    // ---------- AUTH & STATE ----------
+    let token = localStorage.getItem("token");
+    const authHeaders = () => ({ Authorization: `Bearer ${token}` });
+    const defaultAvatar = (name) => `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(name || "User")}`;
+
+    function openAuth(tab = "login", subtitle = "Sign in to save your job applications") {
+      document.getElementById("auth-subtitle").textContent = subtitle;
+      document.getElementById("auth-modal").classList.remove("hidden");
+      switchAuthTab(tab);
+    }
+    function closeAuth() {
+      document.getElementById("auth-modal").classList.add("hidden");
+    }
+    function switchAuthTab(tab) {
+      document.getElementById("tab-login").classList.toggle("active", tab === "login");
+      document.getElementById("tab-signup").classList.toggle("active", tab === "signup");
+      document.getElementById("login-form").classList.toggle("hidden", tab !== "login");
+      document.getElementById("signup-form").classList.toggle("hidden", tab !== "signup");
+    }
+
+    function showSection(section) {
+      if (section === "profile" && !token) {
+        openAuth("login", "Please sign in to view and edit your profile");
+        return;
+      }
+      document.getElementById("dashboard-section").classList.toggle("hidden", section !== "dashboard");
+      document.getElementById("profile-section").classList.toggle("hidden", section !== "profile");
+    }
+
+    function renderUser(user) {
+      const pic = user.avatar_url || defaultAvatar(user.full_name);
+      document.getElementById("nav-name").textContent = user.full_name;
+      document.getElementById("nav-avatar").src = pic;
+      document.getElementById("profile-avatar").src = pic;
+      document.getElementById("prof-name").value = user.full_name || "";
+      document.getElementById("prof-role").value = user.target_role || "";
+      document.getElementById("prof-bio").value = user.bio || "";
+    }
+
+    async function initApp() {
+      const isLoggedIn = Boolean(token);
+      if (isLoggedIn) {
+        const res = await fetch("/profile", { headers: authHeaders() });
+        if (!res.ok) {
+          localStorage.removeItem("token");
+          token = null;
+          return initApp();
+        }
+        renderUser(await res.json());
+      }
+
+      document.getElementById("nav-guest").classList.toggle("hidden", isLoggedIn);
+      document.getElementById("nav-user").classList.toggle("hidden", !isLoggedIn);
+      document.getElementById("guest-banner").classList.toggle("hidden", isLoggedIn);
+      document.getElementById("guest-save-hint").classList.toggle("hidden", isLoggedIn);
+
+      if (!isLoggedIn) showSection("dashboard");
+      loadApplications();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("login-email").value,
+          password: document.getElementById("login-password").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById("login-msg").textContent = data.detail || "Login failed"; return; }
+      token = data.access_token;
+      localStorage.setItem("token", token);
+      closeAuth();
+      initApp();
+    });
+
+    document.getElementById("signup-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: document.getElementById("signup-name").value,
+          email: document.getElementById("signup-email").value,
+          password: document.getElementById("signup-password").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById("signup-msg").textContent = data.detail || "Sign up failed"; return; }
+      token = data.access_token;
+      localStorage.setItem("token", token);
+      closeAuth();
+      initApp();
+    });
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          full_name: document.getElementById("prof-name").value,
+          target_role: document.getElementById("prof-role").value,
+          bio: document.getElementById("prof-bio").value,
+        }),
+      });
+      if (res.ok) {
+        renderUser(await res.json());
+        document.getElementById("profile-msg").textContent = "Profile updated!";
+        setTimeout(() => (document.getElementById("profile-msg").textContent = ""), 2500);
+      }
+    });
+
+    document.getElementById("avatar-input").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/profile/avatar", { method: "POST", headers: authHeaders(), body: formData });
+      if (res.ok) {
+        renderUser(await res.json());
+        document.getElementById("avatar-msg").textContent = "Profile picture updated!";
+      }
+    });
+
+    async function loadApplications() {
+      const listEl = document.getElementById("applications-list");
+      if (!token) {
+        listEl.innerHTML = `
+          <div style="text-align:center; padding:2rem 1rem;">
+            <p class="app-meta" style="margin-bottom:0.85rem;">Sign in to see and manage your personal job applications.</p>
+            <button class="btn-primary" onclick="openAuth('login', 'Sign in to view your applications')">Sign In to Get Started</button>
+          </div>`;
+        return;
+      }
+
+      const params = new URLSearchParams();
+      const status = document.getElementById("filter-status").value;
+      const company = document.getElementById("search-company").value.trim();
+      if (status) params.append("status", status);
+      if (company) params.append("company", company);
+
+      const res = await fetch(`/applications?${params.toString()}`, { headers: authHeaders() });
+      const apps = await res.json();
+
+      if (!apps.length) {
+        listEl.innerHTML = `<p class="app-meta" style="text-align:center; padding:1.5rem;">No applications yet. Add your first one above!</p>`;
+        return;
+      }
+
+      listEl.innerHTML = apps.map(app => `
+        <div class="app-item">
+          <div>
+            <strong>${app.company} — ${app.role}</strong>
+            <div class="app-meta">Applied: ${app.applied_date}${app.job_url ? ` • <a href="${app.job_url}" target="_blank" style="color:var(--primary);">Link</a>` : ""}</div>
+            ${app.notes ? `<div class="app-meta">${app.notes}</div>` : ""}
+          </div>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <select onchange="updateStatus(${app.id}, this.value)" style="width:auto; margin:0; padding:0.35rem 0.6rem;">
+              <option value="applied" ${app.status === "applied" ? "selected" : ""}>Applied</option>
+              <option value="interviewing" ${app.status === "interviewing" ? "selected" : ""}>Interviewing</option>
+              <option value="offer" ${app.status === "offer" ? "selected" : ""}>Offer</option>
+              <option value="rejected" ${app.status === "rejected" ? "selected" : ""}>Rejected</option>
+            </select>
+            <span class="badge status-${app.status}">${app.status}</span>
+            <button class="btn-outline btn-danger" onclick="deleteApp(${app.id})">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("add-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!token) {
+        openAuth("login", "Please sign in to save your new job application");
+        return;
+      }
+      const res = await fetch("/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          company: document.getElementById("company").value,
+          role: document.getElementById("role").value,
+          status: document.getElementById("status").value,
+          job_url: document.getElementById("job_url").value || null,
+          notes: document.getElementById("notes").value || null,
+        }),
+      });
+      if (res.ok) { e.target.reset(); loadApplications(); }
+    });
+
+    async function updateStatus(id, status) {
+      if (!token) { openAuth("login"); return; }
+      await fetch(`/applications/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ status }),
+      });
+      loadApplications();
+    }
+
+    async function deleteApp(id) {
+      if (!token) { openAuth("login"); return; }
+      await fetch(`/applications/${id}`, { method: "DELETE", headers: authHeaders() });
+      loadApplications();
+    }
+
+    function logout() {
+      localStorage.removeItem("token");
+      token = null;
+      initApp();
+    }
+
+    document.getElementById("search-company").addEventListener("input", loadApplications);
+    document.getElementById("filter-status").addEventListener("change", loadApplications);
+
+    initApp();
+  </script>
+</body>
+</html>
