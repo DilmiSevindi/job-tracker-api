@@ -5,4 +5,4 @@ pymysql
 python-dotenv
 python-multipart
 passlib[bcrypt]
-python-jose[cryptography]
+PyJWT
